@@ -43,12 +43,14 @@ public:
 	std::map<std::string,std::string> texts;
 
 	////Camera
-	Vector3f camera_target;
-	float camera_distance=1.f;
-	float nearclip,farclip;
-	std::shared_ptr<OpenGLArcball> arcball;
-	Matrix4f arcball_matrix;
-	Matrix4f rotation_matrix;
+	struct Camera {
+		glm::vec3 eye;
+		glm::vec3 forward;
+		glm::vec3 upward;
+		float dir;
+		float speed;
+		float nearClip, farClip;
+	} fp_camera;
 	//OpenGLCamera splined_camera;
 	
 	////Interaction
@@ -92,6 +94,10 @@ public:
 	////Camera
 	void Initialize_Camera();
 	void Update_Camera();
+	void Camera_Forward();
+	void Camera_Back();
+	void Camera_Left();
+	void Camera_Right();
 
 	////Light
 	void Add_Light(const Vector3f& pos,const Vector3f& Ia,const Vector3f& Id,const Vector3f& Is);
@@ -138,7 +144,6 @@ public:
 	Vector2f Win_To_Norm_Coord(int x,int y);
 	void Clear_Buffers();
 	void Update_Clip_Planes();
-	void Update_Mouse_Drag_Target();
 };
 
 ////Global helper functions

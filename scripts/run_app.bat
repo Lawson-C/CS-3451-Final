@@ -28,7 +28,7 @@ if not exist "%EXE_PATH%" (
     exit /b 1
 )
 
-pushd "%ROOT_DIR%"
+pushd "%ROOT_DIR%\app"
 "%EXE_PATH%"
 set "EXIT_CODE=%ERRORLEVEL%"
 popd

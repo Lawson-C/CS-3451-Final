@@ -4,9 +4,9 @@ project(${proj_name})
 add_definitions(-w)
 
 #set paths
-if(NOT proj_path)
+if(NOT proj_src_path)
 	set(proj_src_path ${PROJECT_SOURCE_DIR})
-endif(NOT proj_path)
+endif(NOT proj_src_path)
 
 if(NOT root_path)
 	set(root_path ${proj_src_path}/../)
@@ -34,7 +34,7 @@ file(GLOB_RECURSE proj_vert ${proj_src_path}/*.vert)
 file(GLOB_RECURSE proj_glsl ${proj_src_path}/*.glsl)
 list(APPEND src_files ${proj_cpp} ${proj_h} ${proj_frag} ${proj_vert} ${proj_glsl})
 source_group("proj" FILES ${proj_cpp} ${proj_h} ${proj_frag} ${proj_vert} ${proj_glsl})
-include_directories(${proj_path}/src)
+include_directories(${proj_src_path}/src)
 
 #include glm
 include_directories(${root_path}/ext/glm)
@@ -93,6 +93,13 @@ endif(UNIX)
 if(WIN32)
 	add_definitions(-D_DISABLE_EXTENDED_ALIGNED_STORAGE)	#fix compiling issue for VS2017
 endif(WIN32)
+
+#include tiny_obj_loader
+file(GLOB_RECURSE tiny_obj_loader_cpp ${root_path}/ext/tiny_obj_loader/*.cpp)
+file(GLOB_RECURSE tiny_obj_loader_h ${root_path}/ext/tiny_obj_loader/*.h)
+list(APPEND src_files ${tiny_obj_loader_cpp} ${tiny_obj_loader_h})
+source_group("tiny_obj_loader" FILES ${tiny_obj_loader_cpp} ${tiny_obj_loader_h})
+include_directories(${root_path}/ext/tiny_obj_loader)
 
 #add executable
 add_executable(${proj_name} ${src_files})
