@@ -1,16 +1,11 @@
-OpenGL Shading Language
 #version 330 core
 
-layout (location = 0) in vec3 aPos;
-layout (location = 1) in vec3 aColor;
-
-out vec3 vColor;
-
-uniform mat4 uModel;
-uniform mat4 uView;
-uniform mat4 uProjection;
+uniform vec2 iResolution;
+out vec2 fragCoord;
 
 void main() {
-    vColor = aColor;
-    gl_Position = uProjection * uView * uModel * vec4(aPos, 1.0);
+	vec2 vertices[3] = vec2[3](vec2(-1, -1), vec2(3, -1), vec2(-1, 3));
+	gl_Position = vec4(vertices[gl_VertexID], 0, 1);
+	// render area will be [-1, 1] x [-1, 1]
+	fragCoord = (0.5 * gl_Position.xy + vec2(0.5)) * iResolution;
 }
