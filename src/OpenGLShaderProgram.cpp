@@ -518,7 +518,14 @@ void OpenGLShaderProgram::Set_Uniform_Mat(const Material* mat)
 {Set_Uniform("mat_amb",mat->mat_amb);Set_Uniform("mat_dif",mat->mat_dif);Set_Uniform("mat_spec",mat->mat_spec);Set_Uniform("mat_shinness",mat->mat_shinness);}
 
 void OpenGLShaderProgram::Bind_Uniform_Block(const std::string& name,const GLuint binding_point)
-{GLuint location=glGetUniformBlockIndex(prg_id,name.c_str());glUniformBlockBinding(prg_id,location,binding_point);}
+{
+	GLuint location=glGetUniformBlockIndex(prg_id,name.c_str());
+	if(location==GL_INVALID_INDEX){
+		std::cerr<<"Error: [OpenGLShaderProgram] uniform block not active: "<<name<<std::endl;
+		return;
+	}
+	glUniformBlockBinding(prg_id,location,binding_point);
+}
 
 void OpenGLShaderProgram::Bind_Texture2D(const std::string& name,GLuint tex_id,GLint tex_unit)
 {GLuint location=glGetUniformLocation(prg_id,name.c_str());glActiveTexture(GL_TEXTURE0+tex_unit);

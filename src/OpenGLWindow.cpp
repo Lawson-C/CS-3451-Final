@@ -115,24 +115,38 @@ void OpenGLWindow::Initialize_OpenGL()
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 void OpenGLWindow::Display()
 {
+    auto report_gl_errors = [](const std::string& stage) {
+        GLenum error;
+        while ((error = glGetError()) != GL_NO_ERROR)
+        {
+            std::cerr << "Error: [OpenGLWindow] " << stage << ": "
+                      << (const char *)gluErrorString(error) << std::endl;
+        }
+    };
+
+    report_gl_errors("before frame");
     OpenGLShaderLibrary::Instance()->Update_Shaders();
+    report_gl_errors("Update_Shaders");
     Update_Camera();
+    report_gl_errors("Update_Camera");
     Preprocess();
+    report_gl_errors("Preprocess");
     Clear_Buffers();
+    report_gl_errors("Clear_Buffers");
     for (auto &obj : object_list)
     {
         obj->Display();
+        report_gl_errors("Display " + obj->name);
     }
 
     Display_Text();
+    report_gl_errors("Display_Text");
     if (display_offscreen)
-        Display_Offscreen();
-
-    GLenum gl_error = glGetError();
-    if (gl_error != GL_NO_ERROR)
     {
-        std::cerr << "Error: [OpenGLWindow] " << (const char *)gluErrorString(gl_error) << std::endl;
+        Display_Offscreen();
+        report_gl_errors("Display_Offscreen");
     }
+
 }
 
 void OpenGLWindow::Preprocess()
@@ -397,9 +411,15 @@ void OpenGLWindow::Camera_Right()
 void OpenGLWindow::Add_Light(const Vector3f &pos, const Vector3f &Ia, const Vector3f &Id, const Vector3f &Is)
 {
     auto light = Add_Point_Light(glm::vec3(pos[0], pos[1], pos[2]));
+    if (light == nullptr)
+    {
+        std::cerr << "Error: [OpenGLWindow] could not add light" << std::endl;
+        return;
+    }
     light->amb = glm::vec4(Ia[0], Ia[1], Ia[2], 1.f);
     light->dif = glm::vec4(Id[0], Id[1], Id[2], 1.f);
     light->spec = glm::vec4(Is[0], Is[1], Is[2], 1.f);
+    Update_Lights_Ubo();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
