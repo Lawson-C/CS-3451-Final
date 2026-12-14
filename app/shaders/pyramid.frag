@@ -26,7 +26,7 @@ layout(std140) uniform lights
 {
 	vec4 amb;
 	ivec4 lt_att; // lt_att[0] = number of lights
-	light lt[4];
+	light lt[5];
 };
 
 /*input variables*/

@@ -331,7 +331,7 @@ Light* Add_Directional_Light(const glm::vec3& dir)
 {
 	Lights* lights=Get_Lights();if(lights==nullptr)return nullptr;
 
-	int& i=lights->Light_Num();Light* lt=&lights->lt[i];i++;
+	int& i=lights->Light_Num();if(i>=Lights::max_lights){std::cerr<<"Error: [OpenGLUbos] maximum light count reached"<<std::endl;return nullptr;}Light* lt=&lights->lt[i];i++;
 	lt->Initialize();
 	lt->Set_Directional();
 	lt->dir=glm::vec4(dir,1.f);
@@ -343,7 +343,7 @@ Light* Add_Point_Light(const glm::vec3& pos)
 {
 	Lights* lights=Get_Lights();if(lights==nullptr)return nullptr;
 
-	int& i=lights->Light_Num();Light* lt=&lights->lt[i];i++;
+	int& i=lights->Light_Num();if(i>=Lights::max_lights){std::cerr<<"Error: [OpenGLUbos] maximum light count reached"<<std::endl;return nullptr;}Light* lt=&lights->lt[i];i++;
 	lt->Initialize();
 	lt->Set_Point();
 	lt->pos=glm::vec4(pos,1.f);
@@ -355,7 +355,7 @@ Light* Add_Spot_Light(const glm::vec3& pos,glm::vec3& dir)
 {
 	Lights* lights=Get_Lights();if(lights==nullptr)return nullptr;
 
-	int& i=lights->Light_Num();Light* lt=&lights->lt[i];i++;
+	int& i=lights->Light_Num();if(i>=Lights::max_lights){std::cerr<<"Error: [OpenGLUbos] maximum light count reached"<<std::endl;return nullptr;}Light* lt=&lights->lt[i];i++;
 	lt->Initialize();
 	lt->Set_Spot();
 	lt->pos=glm::vec4(pos,1.f);
