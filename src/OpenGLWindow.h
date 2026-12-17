@@ -102,6 +102,9 @@ public:
 	////Light
 	void Add_Light(const Vector3f& pos,const Vector3f& Ia,const Vector3f& Id,const Vector3f& Is);
 
+	////Material
+	void Add_Material(int txID, const Vector3f& ka, const Vector3f& kd, const Vector3f& ks, const float shininess);
+
 	////Glut callbacks
 	static void Idle_Func_Glut();
 	static void Timer_Func_Glut(int value);

@@ -182,6 +182,7 @@ void Bind_Shader_Ubo_Headers(Hashtable<std::string,std::string>& shader_header_h
 	shader_header_hashtable.insert(std::make_pair("camera",camera));
 	//shader_header_hashtable.insert(std::make_pair("lighting",lighting));
 	shader_header_hashtable.insert(std::make_pair("lights",lights));
+	shader_header_hashtable.insert(std::make_pair("materials",mats));
 }
 
 template<class T_UBO> void OpenGLUboInstance<T_UBO>::Initialize(const std::string& _uniform_block_name,GLuint _binding_point,GLuint _ubo,GLint _block_offset)
@@ -232,8 +233,20 @@ template<class T_UBO> void OpenGLUboInstance<T_UBO>::Set_Block_Attributes_Helper
 		offset=Set_Block_Attribute(obj.lt[i].r,offset);}
 }
 
+template<class T_UBO> void OpenGLUboInstance<T_UBO>::Set_Block_Attributes_Helper(const Mats& obj,GLint block_offset)
+{
+	for(int i=0;i<5;i++){
+		GLint mat_offset=block_offset+i*48;
+		Set_Block_Attribute(obj.mat[i].ka,mat_offset);
+		Set_Block_Attribute(obj.mat[i].kd,mat_offset+16);
+		Set_Block_Attribute(obj.mat[i].ks,mat_offset+32);
+		Set_Block_Attribute(obj.mat[i].shininess,mat_offset+44);
+	}
+}
+
 template class OpenGLUboInstance<Camera>;
 template class OpenGLUboInstance<Lights>;
+template class OpenGLUboInstance<Mats>;
 
 //////////////////////////////////////////////////////////////////////////
 ////OpenGL UBO classes and library
@@ -261,6 +274,10 @@ void Ubo_Library::Initialize_Ubos()
 	////lights
 	{OpenGLUboInstance<Lights>* ubo=new OpenGLUboInstance<Lights>();
 	ubo->Initialize("lights",binding_point++);ubo->Set_Block_Attributes();
+	ubo_hashtable.insert(std::make_pair(ubo->name,std::shared_ptr<OpenGLUbo>(ubo)));}
+	////materials
+	{OpenGLUboInstance<Mats>* ubo=new OpenGLUboInstance<Mats>();
+	ubo->Initialize("materials",binding_point++);ubo->Set_Block_Attributes();
 	ubo_hashtable.insert(std::make_pair(ubo->name,std::shared_ptr<OpenGLUbo>(ubo)));}
 }
 
@@ -368,5 +385,42 @@ void Set_Ambient(const glm::vec4& amb)
 {
 	Lights* lights=Get_Lights();if(lights==nullptr)return;
 	lights->amb=amb;
+}
+
+////Materials
+OpenGLUboInstance<Mats>* Get_Mats_Ubo()
+{
+	std::shared_ptr<OpenGLUbo> ubo=Get_Ubo("materials");
+	OpenGLUboInstance<Mats>* mats_ubo=dynamic_cast<OpenGLUboInstance<Mats>* >(ubo.get());return mats_ubo;
+}
+
+Mats* Get_Mats()
+{
+	auto* mats_ubo=Get_Mats_Ubo();
+	if(mats_ubo!=nullptr)return &mats_ubo->object;return nullptr;
+}
+
+void Update_Mats_Ubo()
+{auto* mats_ubo=Get_Mats_Ubo();mats_ubo->Set_Block_Attributes();}
+
+Mat* Get_Mat(const int i)
+{
+	Mats* mats=Get_Mats();if(mats==nullptr)return nullptr;
+	Mat* mat=mats->Get(i);return mat;
+}
+
+void Clear_Mats()
+{
+	for (int i=0; i<5;i++) {Get_Mats()->Get(i)->Initialize(glm::vec3(0),glm::vec3(0),glm::vec3(0),1);}
+}
+
+Mat* Add_Mat(int txID, const glm::vec3& ka, const glm::vec3& kd, const glm::vec3& ks, const float shininess)
+{
+	Mats* mats=Get_Mats();if(mats==nullptr)return nullptr;
+
+	if(txID>=5){std::cerr<<"Error: [OpenGLUbos] maximum material count reached"<<std::endl;return nullptr;}Mat* m=&mats->mat[txID];
+	m->Initialize(ka, kd, ks, shininess);
+	
+	Update_Mats_Ubo();return m;
 }
 };

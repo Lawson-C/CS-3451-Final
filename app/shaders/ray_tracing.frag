@@ -27,16 +27,15 @@ layout (std140) uniform lights
     ivec4 lt_att; // lt_att[0] = number of lights
     light lt[5];
 };
-struct Material {
+struct material {
     vec3 ka;
     vec3 kd;
     vec3 ks;
-    int shininess;
+    float shininess;
 };
 layout (std140) uniform materials
 {
-    int mat_len;
-    Material mat[5];
+    material mat[5];
 };
 
 uniform vec2 iResolution;
@@ -120,15 +119,15 @@ vec3 read_normal_texture(sampler2D tex_normal, vec2 uv)
     return normal;
 }
 
-vec4 shading_sun(vec3 n, vec3 texture_color, Material m)
+vec4 shading_sun(vec3 n, vec3 texture_color, material m)
 {
     vec3 ambColor = 0.125 * m.ka * texture_color;
-    vec3 difColor = 0.125 * m.kd * texture_color * max(n.y / 100, 0);
+    vec3 difColor = 0.25 * m.kd * texture_color * max(sign(n.y) / 1, 0);
 
     return vec4(ambColor + difColor, 1.0);
 }
 
-vec4 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n, vec3 texture_color, Material m)
+vec4 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n, vec3 texture_color, material m)
 {
     vec3 N = n;
     vec3 V = normalize(e - p);
@@ -287,12 +286,12 @@ void main()
             texture_color = texture(pyramid_color, uv).rgb;
             normal = read_normal_texture(pyramid_normal, uv);
             break;
-        case 3:
+        case 2:
             uv = floor_uv(hitPos);
             texture_color = texture(floor_color, uv).rgb;
             normal = read_normal_texture(floor_normal, uv);
             break;
-        case 4:
+        case 3:
             uv = sand_uv(hitPos);
             texture_color = texture(sand_color, uv).rgb;
             normal = vec3(0, 1, 0);

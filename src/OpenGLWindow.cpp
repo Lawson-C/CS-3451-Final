@@ -408,6 +408,19 @@ void OpenGLWindow::Camera_Right()
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
+void OpenGLWindow::Add_Material(int txID, const Vector3f &ka, const Vector3f &kd, const Vector3f &ks, const float shininess)
+{
+    auto m = Add_Mat(txID, glm::vec3(ka[0], ka[1], ka[2]), glm::vec3(kd[0], kd[1], kd[2]), glm::vec3(ks[0], ks[1], ks[2]), shininess);
+    if (m == nullptr)
+    {
+        std::cerr << "Error: [OpenGLWindow] could not add material" << std::endl;
+        return;
+    }
+    Update_Mats_Ubo();
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
 void OpenGLWindow::Add_Light(const Vector3f &pos, const Vector3f &Ia, const Vector3f &Id, const Vector3f &Is)
 {
     auto light = Add_Point_Light(glm::vec3(pos[0], pos[1], pos[2]));

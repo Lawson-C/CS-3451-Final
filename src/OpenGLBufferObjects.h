@@ -102,14 +102,6 @@ layout (std140) uniform camera
 };
 );
 
-class Mat
-{public:
-	glm::vec4 amb;
-	glm::vec4 dif;
-	glm::vec4 spec;
-	Mat():amb(1.f),dif(.5f),spec(.01f){}
-};
-
 class Light
 {public:
 	glm::ivec4 att;	////0-type, 1-has_shadow, type: 0-directional, 1-point, 2-spot
@@ -182,6 +174,44 @@ layout (std140) uniform lights
 };
 );
 
+class alignas(16) Mat
+{public:
+	glm::vec3 ka;
+	glm::vec3 kd;
+	glm::vec3 ks;
+	float shininess;
+	Mat(){Initialize(glm::vec3(0.f), glm::vec3(0.f), glm::vec3(0.f), 1);}
+
+	void Initialize(const glm::vec3 amb, const glm::vec3 dif, const glm::vec3 spec, const float shine)
+	{
+		ka = amb;
+		kd = dif;
+		ks = spec;
+		shininess = shine;
+	}
+};
+
+class alignas(16) Mats
+{public:
+	Mat mat[5];
+
+	Mats(){for (int i=0; i < 5; i++) mat[i] = Mat();}
+	Mat* Get(const int i){if(i>4)return nullptr;return &mat[i];}
+};
+
+const std::string mats=To_String(
+struct material {
+    vec3 ka;
+    vec3 kd;
+    vec3 ks;
+    float shininess;
+};
+layout (std140) uniform materials
+{
+    material mat[5];
+};
+);
+
 //////////////////////////////////////////////////////////////////////////
 ////OpenGL UBO classes and library
 
@@ -223,6 +253,8 @@ protected:
 	void Set_Block_Attributes_Helper(const Camera& obj,GLint block_offset);
 
 	void Set_Block_Attributes_Helper(const Lights& obj,GLint block_offset);
+
+	void Set_Block_Attributes_Helper(const Mats& obj,GLint block_offset);
 
 	template<class T_VAL> GLvoid* Data_Helper(T_VAL& val){return (GLvoid*)(&val);}
 	GLvoid* Data_Helper(glm::mat4& val){return (GLvoid*)(glm::value_ptr(val));}
@@ -268,5 +300,13 @@ Light* Add_Directional_Light(const glm::vec3& dir);
 Light* Add_Point_Light(const glm::vec3& pos);
 Light* Add_Spot_Light(const glm::vec3& pos,glm::vec3& dir);
 void Set_Ambient(const glm::vec4& amb);
+
+////Materials
+OpenGLUboInstance<Mats>* Get_Mats_Ubo();
+Mats* Get_Mats();
+void Update_Mats_Ubo();
+Mat* Get_Mat(const int i);
+void Clear_Mats();
+Mat* Add_Mat(int txID, const glm::vec3& ka, const glm::vec3& kd, const glm::vec3& ks, const float shininess);
 };
 #endif

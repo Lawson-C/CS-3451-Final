@@ -51,11 +51,16 @@ public:
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/floor_normal.png", "floor_normal");
         OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/sand_color.jpg", "sand_color");
 
-        opengl_window->Add_Light(Vector3f(0.0, 50.0, 0.0), Vector3f(1.0, 0.8, 0.5), Vector3f(1.0, 1.0, 1.0), Vector3f(1.0, 1.0, 1.0));
-        opengl_window->Add_Light(Vector3f(-15, 15, -15), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(15, 15, -15), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(-15, 15, 15), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(15, 15, 15), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
+        opengl_window->Add_Light(Vector3f(0.0, 15.0, 0.0), Vector3f(1.0, 0.8, 0.5), Vector3f(.25, .25, .25), Vector3f(1.0, 1.0, 1.0));
+        opengl_window->Add_Light(Vector3f(-30, 30, -30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
+        opengl_window->Add_Light(Vector3f(30, 30, -30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
+        opengl_window->Add_Light(Vector3f(-30, 30, 30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
+        opengl_window->Add_Light(Vector3f(30, 30, 30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
+
+        opengl_window->Add_Material(0, Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), 0.f);
+        opengl_window->Add_Material(1, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(1.f, 1.f, 1.f), Vector3f(.01f, .01f, .01f), 0.f);
+        opengl_window->Add_Material(2, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(1.f, 1.f, 1.f), Vector3f(.01f, .01f, .01f), 0.f);
+        opengl_window->Add_Material(3, Vector3f(1.f, 1.f, 1.f), Vector3f(1.f, 1.f, 1.f), Vector3f(0.f, 0.f, 0.f), 0.f);
 
         screen_cover = Add_Interactive_Object<OpenGLScreenCover>();
         Set_Polygon_Mode(screen_cover, PolygonMode::Fill);
@@ -70,12 +75,6 @@ public:
                 0, 0, 0, 1);
             auto pyramid = Add_Obj_Mesh_Object("obj/pyramid.obj", t, 1);
 
-            //// set object's material
-            pyramid->Set_Ka(Vector3f(0.1, 0.1, 0.1));
-            pyramid->Set_Kd(Vector3f(1, 1, 1));
-            pyramid->Set_Ks(Vector3f(.01, .01, .01));
-            pyramid->Set_Shininess(0);
-
             //// bind texture to object
             screen_cover->Add_Texture("pyramid_color", OpenGLTextureLibrary::Get_Texture("bricks_color"));
             screen_cover->Add_Texture("pyramid_normal", OpenGLTextureLibrary::Get_Texture("bricks_normal"));
@@ -84,13 +83,7 @@ public:
         {
             //// create object by reading an obj mesh
             glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -9.75f, 0.0f));
-            auto floor = Add_Obj_Mesh_Object("obj/floor.obj", t, 3);
-
-            //// set object's material
-            floor->Set_Ka(Vector3f(0.1, 0.1, 0.1));
-            floor->Set_Kd(Vector3f(1, 1, 1));
-            floor->Set_Ks(Vector3f(.01, .01, .01));
-            floor->Set_Shininess(255);
+            auto floor = Add_Obj_Mesh_Object("obj/floor.obj", t, 2);
 
             //// bind texture to object
             screen_cover->Add_Texture("floor_color", OpenGLTextureLibrary::Get_Texture("floor_color"));
@@ -136,13 +129,7 @@ public:
                 0, 1, 0, 0,
                 0, 0, 1, 0,
                 0, 0, 0, 1);
-            auto obj = Add_Tri_Mesh_Object(vertices, elements, t, 4);
-
-            //// set object's material
-            obj->Set_Ka(Vector3f(1));
-            obj->Set_Kd(Vector3f(1));
-            obj->Set_Ks(Vector3f(0));
-            obj->Set_Shininess(0);
+            auto obj = Add_Tri_Mesh_Object(vertices, elements, t, 3);
 
             screen_cover->Add_Texture("sand_color", OpenGLTextureLibrary::Get_Texture("sand_color"));
         }

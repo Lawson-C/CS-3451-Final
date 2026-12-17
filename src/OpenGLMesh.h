@@ -618,6 +618,7 @@ public:
 		shader->Begin();
 		OpenGLUbos::Bind_Uniform_Block_To_Ubo(shader, "camera");
 		OpenGLUbos::Bind_Uniform_Block_To_Ubo(shader, "lights");
+		OpenGLUbos::Bind_Uniform_Block_To_Ubo(shader, "materials");
 		shader->Set_Uniform("iResolution", iResolution);
 		shader->Set_Uniform("iTime", iTime);
 		shader->Set_Uniform("iFrame", iFrame);
