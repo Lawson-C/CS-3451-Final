@@ -27,6 +27,17 @@ layout (std140) uniform lights
     ivec4 lt_att; // lt_att[0] = number of lights
     light lt[5];
 };
+struct Material {
+    vec3 ka;
+    vec3 kd;
+    vec3 ks;
+    int shininess;
+};
+layout (std140) uniform materials
+{
+    int mat_len;
+    Material mat[5];
+};
 
 uniform vec2 iResolution;
 uniform float iTime;
@@ -54,10 +65,10 @@ struct Hit
 
 struct Camera
 {
-vec3 pos;
-vec3 forward;
-vec3 up;
-vec3 right;
+    vec3 pos;
+    vec3 forward;
+    vec3 up;
+    vec3 right;
 };
 
 vec2 pyramid_uv(vec3 p) {
@@ -80,8 +91,8 @@ vec2 pyramid_uv(vec3 p) {
 vec2 floor_uv(vec3 p)
 {
     vec3 scaled = mod(120 - p - vec3(60), 5.0) / 5.0;
-    p = vec3(-round(p.x * 1000000) / 1000000, p.y, -round(p.z* 1000000) / 1000000);
-    if (p.y >= -.00001)
+    p = vec3(-round(p.x * 10000) / 10000, p.y, -round(p.z* 10000) / 10000);
+    if (p.y >= 0.24999)
     {
         return vec2(scaled.x, scaled.z);
     }
@@ -109,17 +120,15 @@ vec3 read_normal_texture(sampler2D tex_normal, vec2 uv)
     return normal;
 }
 
-vec4 shading_sun(vec3 n, vec3 texture_color)
+vec4 shading_sun(vec3 n, vec3 texture_color, Material m)
 {
-    light li = lt[0];
-
-    vec3 ambColor = 0.125 * li.amb.rgb * texture_color;
-    vec3 difColor = 0.125 * li.dif.rgb * texture_color * max(n.y, 0);
+    vec3 ambColor = 0.125 * m.ka * texture_color;
+    vec3 difColor = 0.125 * m.kd * texture_color * max(n.y / 100, 0);
 
     return vec4(ambColor + difColor, 1.0);
 }
 
-vec4 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n, vec3 texture_color)
+vec4 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n, vec3 texture_color, Material m)
 {
     vec3 N = n;
     vec3 V = normalize(e - p);
@@ -130,13 +139,12 @@ vec4 shading_phong(light li, vec3 e, vec3 p, vec3 s, vec3 n, vec3 texture_color)
     float dist = 1 + dot(ldiff, ldiff) / 1000;
 
     float nDotL = max(dot(N, L), 0.0);
-    float specExp = max(1.0, 1.0);
     float rDotV = max(dot(R, V), 0.0);
 
-    vec3 ambColor = 1.0 * li.amb.rgb * texture_color;
-    vec3 difColor = 1.0 * li.dif.rgb * nDotL * texture_color;
-    vec3 specFactor = (nDotL > 0.0) ? vec3(pow(rDotV, specExp)) : vec3(0.0);
-    vec3 specColor = 1.0 * li.spec.rgb * specFactor;
+    vec3 ambColor = m.ka * li.amb.rgb * texture_color;
+    vec3 difColor = m.kd * li.dif.rgb * nDotL * texture_color;
+    vec3 specFactor = (nDotL > 0.0) ? vec3(pow(rDotV, m.shininess)) : vec3(0.0);
+    vec3 specColor = m.ks * li.spec.rgb * specFactor;
 
     return vec4((ambColor + difColor + specColor) / dist, 1.0);
 }
@@ -162,7 +170,7 @@ mat3 calc_TBN_matrix(vec3 T, vec3 B, vec3 N)
 }
 
 // Moller-Trumbore ray-triangle intersection
-bool intersectTriangle(vec3 orig, vec3 dir, vec3 v0, vec3 v1, vec3 v2, out float t, out vec3 n)
+bool intersectTriangle(vec3 orig, vec3 dir, vec3 v0, vec3 v1, vec3 v2, out float t)
 {
     const float EPS = 1e-6;
     vec3 e1 = v1 - v0;
@@ -185,8 +193,6 @@ bool intersectTriangle(vec3 orig, vec3 dir, vec3 v0, vec3 v1, vec3 v2, out float
     if (hitT > EPS)
     {
         t = hitT;
-        n = normalize(cross(e1, e2));
-        if (dot(n, dir) > 0.0) n = - n; // Face-forward normal
         return true;
     }
     return false;
@@ -209,9 +215,10 @@ Hit traceScene(vec3 orig, vec3 dir, float maxDist)
         vec3 v2 = texelFetch(triangleData, idx + 2).xyz;
 
         float t;
-        vec3 n;
-        if (intersectTriangle(orig, dir, v0.xyz, v1, v2, t, n) && t < closest.t)
+        if (intersectTriangle(orig, dir, v0.xyz, v1, v2, t) && t < closest.t)
         {
+            vec3 n = normalize(cross(v1 - v0.xyz, v2 - v0.xyz));
+            if (dot(n, dir) > 0.0) n = -n; // Face-forward normal
             closest.txID = int(v0.w);
             closest.hit = true;
             closest.t = t;
@@ -220,6 +227,24 @@ Hit traceScene(vec3 orig, vec3 dir, float maxDist)
         }
     }
     return closest;
+}
+
+bool traceShadow(vec3 orig, vec3 dir, float maxDist)
+{
+    for (int i = 0; i < u_triCount; i++)
+    {
+        int idx = i * 3;
+        vec3 v0 = texelFetch(triangleData, idx).xyz;
+        vec3 v1 = texelFetch(triangleData, idx + 1).xyz;
+        vec3 v2 = texelFetch(triangleData, idx + 2).xyz;
+
+        float t;
+        if (intersectTriangle(orig, dir, v0, v1, v2, t) && t < maxDist)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void main()
@@ -235,7 +260,7 @@ void main()
         ndc.x * cam.right +
         ndc.y * cam.up);
 
-    Hit hit = traceScene(cam.pos, rayDir, 1e30);
+    Hit hit = traceScene(cam.pos, rayDir, 1e3);
 
     if (! hit.hit)
     {
@@ -282,15 +307,20 @@ void main()
 
     vec3 perturbed_normal = calc_perturbed_normal(TBN, normal);
 
-    fragColor = shading_sun(perturbed_normal, texture_color);
+    fragColor = shading_sun(perturbed_normal, texture_color, mat[hit.txID]);
     for (int i = 0; i < lt_att[0]; i++)
     {
-        vec3 L = normalize(lt[i].pos.xyz - hitPos);
+        vec3 lightDelta = lt[i].pos.xyz - hitPos;
+        float lightDistance = length(lightDelta);
+        vec3 L = lightDelta / lightDistance;
 
-        // Shadow ray offset slightly along normal to prevent self-intersection ("acne")
-        Hit shadowHit = traceScene(hitPos + hit.normal * 1e-4, L, 1e30);
-        float visibility = shadowHit.hit ? 0.15 : 1.0;
+        float visibility = 1.0;
+        if (dot(perturbed_normal, L) > 0) {
+            // Shadow ray offset slightly along normal to prevent self-intersection ("acne")
+            bool occluded = traceShadow(hitPos + hit.normal * 1e-4, L, lightDistance);
+            visibility = occluded ? 0.01 : 1.0;
+        }
 
-        fragColor += shading_phong(lt[i], e, p, lt[i].pos.xyz, perturbed_normal, texture_color);
+        fragColor += shading_phong(lt[i], e, p, lt[i].pos.xyz, perturbed_normal, texture_color, mat[hit.txID]) * visibility;
     }
 }
