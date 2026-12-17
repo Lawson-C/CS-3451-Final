@@ -25,6 +25,7 @@ class MyDriver : public OpenGLViewer
 {
     std::vector<OpenGLTriangleMesh *> mesh_object_array;
     std::vector<glm::vec4> triangleVerts;
+    std::vector<glm::vec4> tangentVecs;
     OpenGLScreenCover *screen_cover = nullptr;
     clock_t startTime;
 
@@ -38,56 +39,66 @@ public:
 
     virtual void Initialize_Data()
     {
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/ray_tracing.vert", "shaders/ray_tracing.frag", "rt");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "screen");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "basic");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/pyramid.frag", "pyramid");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/floor.frag", "floor");
-        OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/sand.frag", "sand");
-
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/pyramid_bricks.png", "bricks_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/pyramid_normal.png", "bricks_normal");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/floor_color.png", "floor_color");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/floor_normal.png", "floor_normal");
-        OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/sand_color.jpg", "sand_color");
-
-        opengl_window->Add_Light(Vector3f(0.0, 15.0, 0.0), Vector3f(1.0, 0.8, 0.5), Vector3f(.25, .25, .25), Vector3f(1.0, 1.0, 1.0));
-        opengl_window->Add_Light(Vector3f(-30, 30, -30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(30, 30, -30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(-30, 30, 30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-        opengl_window->Add_Light(Vector3f(30, 30, 30), Vector3f(0.6, 0.5, 0.3), Vector3f(.1, .1, .1), Vector3f(0.1, 0.1, 0.1));
-
-        opengl_window->Add_Material(0, Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), 0.f);
-        opengl_window->Add_Material(1, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(1.f, 1.f, 1.f), Vector3f(.01f, .01f, .01f), 0.f);
-        opengl_window->Add_Material(2, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(1.f, 1.f, 1.f), Vector3f(.01f, .01f, .01f), 0.f);
-        opengl_window->Add_Material(3, Vector3f(1.f, 1.f, 1.f), Vector3f(1.f, 1.f, 1.f), Vector3f(0.f, 0.f, 0.f), 0.f);
-
-        screen_cover = Add_Interactive_Object<OpenGLScreenCover>();
-        Set_Polygon_Mode(screen_cover, PolygonMode::Fill);
-        Uniform_Update();
-
         {
-            //// create object by reading an obj mesh
-            glm::mat4 t = glm::mat4(
-                1, 0, 0, 0,
-                0, 1, 0, 0,
-                0, 0, 1, 0,
-                0, 0, 0, 1);
-            auto pyramid = Add_Obj_Mesh_Object("obj/pyramid.obj", t, 1);
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/ray_tracing.vert", "shaders/ray_tracing.frag", "rt");
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "screen");
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/basic.frag", "basic");
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/pyramid.frag", "pyramid");
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/floor.frag", "floor");
+            OpenGLShaderLibrary::Instance()->Add_Shader_From_File("shaders/basic.vert", "shaders/sand.frag", "sand");
 
-            //// bind texture to object
+            OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/pyramid_bricks.png", "bricks_color");
+            OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/pyramid_normal.png", "bricks_normal");
+            OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/floor_color.png", "floor_color");
+            OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/floor_normal.png", "floor_normal");
+            OpenGLTextureLibrary::Instance()->Add_Texture_From_File("tex/sand_color.jpg", "sand_color");
+
+            opengl_window->Add_Light(Vector3f(0.0, 15.0, 0.0),
+                                     Vector3f(1.0, 0.8, 0.5),
+                                     Vector3f(.25, .25, .25),
+                                     Vector3f(1.0, 1.0, 1.0));
+            Vector3f kA = Vector3f(.03, .025, .015);
+            Vector3f kD = Vector3f(1, 1, 1);
+            Vector3f kS = Vector3f(.01, .01, .01);
+            // opengl_window->Add_Light(Vector3f(-30, 30, -30), kA, kD, kS);
+            // opengl_window->Add_Light(Vector3f(30, 30, -30), kA, kD, kS);
+            // opengl_window->Add_Light(Vector3f(-30, 30, 30), kA, kD, kS);
+            // opengl_window->Add_Light(Vector3f(30, 30, 30), kA, kD, kS);
+
+            opengl_window->Add_Material(0, Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), 0.f);
+            opengl_window->Add_Material(1, Vector3f(0.01f, 0.01f, 0.01f), Vector3f(0.1f, 0.1f, 0.1f), Vector3f(.01f, .01f, .01f), 0.f);
+            opengl_window->Add_Material(2, Vector3f(0.01f, 0.01f, 0.01f), Vector3f(0.05f, 0.05f, 0.05f), Vector3f(.01f, .01f, .01f), 0.f);
+            opengl_window->Add_Material(3, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(.5f, .5f, .5f), Vector3f(0.f, 0.f, 0.f), 0.f);
+
+            screen_cover = Add_Interactive_Object<OpenGLScreenCover>();
+            Set_Polygon_Mode(screen_cover, PolygonMode::Fill);
+            Uniform_Update();
+
             screen_cover->Add_Texture("pyramid_color", OpenGLTextureLibrary::Get_Texture("bricks_color"));
             screen_cover->Add_Texture("pyramid_normal", OpenGLTextureLibrary::Get_Texture("bricks_normal"));
+            screen_cover->Add_Texture("floor_color", OpenGLTextureLibrary::Get_Texture("floor_color"));
+            screen_cover->Add_Texture("floor_normal", OpenGLTextureLibrary::Get_Texture("floor_normal"));
+            screen_cover->Add_Texture("sand_color", OpenGLTextureLibrary::Get_Texture("sand_color"));
         }
 
         {
-            //// create object by reading an obj mesh
-            glm::mat4 t = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, -9.75f, 0.0f));
-            auto floor = Add_Obj_Mesh_Object("obj/floor.obj", t, 2);
+            glm::mat4 t = glm::transpose(glm::mat4(
+                1, 0, 0, 0,
+                0, 1, 0, 0,
+                0, 0, 1, 0,
+                0, 0, 0, 1));
+            auto pyramid = Add_Obj_Mesh_Object("obj/pyramid.obj");
+            Add_Vertices(pyramid, t, 1);
+        }
 
-            //// bind texture to object
-            screen_cover->Add_Texture("floor_color", OpenGLTextureLibrary::Get_Texture("floor_color"));
-            screen_cover->Add_Texture("floor_normal", OpenGLTextureLibrary::Get_Texture("floor_normal"));
+        {
+            glm::mat4 t = glm::transpose(glm::mat4(
+                2, 0, 0, 0,
+                0, 1, 0, -9.5,
+                0, 0, 2, 0,
+                0, 0, 0, 1));
+            auto floor = Add_Obj_Mesh_Object("obj/floor.obj");
+            Add_Vertices(floor, t, 2);
         }
 
         {
@@ -124,14 +135,13 @@ public:
                 Vector3i(12, 14, 13),
                 Vector3i(13, 14, 15)};
 
-            glm::mat4 t = glm::mat4(
+            glm::mat4 t = glm::transpose(glm::mat4(
                 1, 0, 0, 0,
                 0, 1, 0, 0,
                 0, 0, 1, 0,
-                0, 0, 0, 1);
-            auto obj = Add_Tri_Mesh_Object(vertices, elements, t, 3);
-
-            screen_cover->Add_Texture("sand_color", OpenGLTextureLibrary::Get_Texture("sand_color"));
+                0, 0, 0, 1));
+            auto sand = Add_Tri_Mesh_Object(vertices, elements);
+            Add_Vertices(sand, t, 3);
         }
 
         screen_cover->use_tex = true;
@@ -139,8 +149,38 @@ public:
         screen_cover->Initialize();
         screen_cover->Add_Shader_Program(OpenGLShaderLibrary::Get_Shader("rt"));
         screen_cover->Set_Triangle_Vertices(triangleVerts);
+        screen_cover->Set_Tangent_Vectors(tangentVecs);
 
         Toggle_Play();
+    }
+
+    void Add_Vertices(OpenGLTriangleMesh *obj, glm::mat4 t, int txID)
+    {
+        for (const auto &face : obj->mesh.Elements())
+        {
+            for (int corner = 0; corner < 3; ++corner)
+            {
+                const auto &v = obj->mesh.Vertices()[face[corner]];
+                glm::vec4 worldPos = t * glm::vec4(
+                                             static_cast<float>(v[0]),
+                                             static_cast<float>(v[1]),
+                                             static_cast<float>(v[2]),
+                                             1);
+                worldPos.w = txID;
+                triangleVerts.emplace_back(worldPos);
+            }
+        }
+
+        for (const auto &tan : obj->mesh.Tangents())
+        {
+            tangentVecs.emplace_back(t * glm::vec4(
+                                             static_cast<float>(tan[0]),
+                                             static_cast<float>(tan[1]),
+                                             static_cast<float>(tan[2]),
+                                             static_cast<float>(tan[3])));
+        }
+
+        mesh_object_array.push_back(obj);
     }
 
     //// Update the uniformed variables used in shader
@@ -152,7 +192,7 @@ public:
     }
 
     //// add mesh object by reading an .obj file
-    OpenGLTriangleMesh *Add_Obj_Mesh_Object(std::string obj_file_name, glm::mat4 t, int txID)
+    OpenGLTriangleMesh *Add_Obj_Mesh_Object(std::string obj_file_name)
     {
         auto mesh_obj = Add_Interactive_Object<OpenGLTriangleMesh>();
         Array<std::shared_ptr<TriangleMesh<3>>> meshes;
@@ -163,27 +203,12 @@ public:
         mesh_obj->visible = false;
         std::cout << "load tri_mesh from obj file, #vtx: " << mesh_obj->mesh.Vertices().size() << ", #ele: " << mesh_obj->mesh.Elements().size() << std::endl;
 
-        for (const auto &face : mesh_obj->mesh.Elements())
-        {
-            for (int corner = 0; corner < 3; ++corner)
-            {
-                const auto &v = mesh_obj->mesh.Vertices()[face[corner]];
-                glm::vec4 worldPos = t * glm::vec4(
-                    static_cast<float>(v[0]),
-                    static_cast<float>(v[1]),
-                    static_cast<float>(v[2]),
-                    1.0f);
-                worldPos.w = static_cast<float>(txID);
-                triangleVerts.emplace_back(worldPos);
-            }
-        }
-
         mesh_object_array.push_back(mesh_obj);
         return mesh_obj;
     }
 
     //// add mesh object by reading an array of vertices and an array of elements
-    OpenGLTriangleMesh *Add_Tri_Mesh_Object(const std::vector<Vector3> &vertices, const std::vector<Vector3i> &elements, glm::mat4 t, int txID)
+    OpenGLTriangleMesh *Add_Tri_Mesh_Object(const std::vector<Vector3> &vertices, const std::vector<Vector3i> &elements)
     {
         auto obj = Add_Interactive_Object<OpenGLTriangleMesh>();
         obj->visible = false;
@@ -191,21 +216,6 @@ public:
         // set up vertices and elements
         obj->mesh.Vertices() = vertices;
         obj->mesh.Elements() = elements;
-
-        for (const auto &face : elements)
-        {
-            for (int corner = 0; corner < 3; ++corner)
-            {
-                const auto &v = vertices[face[corner]];
-                glm::vec4 worldPos = t * glm::vec4(
-                    static_cast<float>(v[0]),
-                    static_cast<float>(v[1]),
-                    static_cast<float>(v[2]),
-                    1.0f);
-                worldPos.w = static_cast<float>(txID);
-                triangleVerts.emplace_back(worldPos);
-            }
-        }
 
         return obj;
     }

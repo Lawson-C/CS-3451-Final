@@ -522,6 +522,8 @@ public:
 	GLint iFrame = 0;
 	GLuint triangleBuffer = 0;
 	GLuint triangleTexture = 0;
+	GLuint tangentBuffer = 0;
+	GLuint tangentTexture = 0;
 	GLint triangleCount = 0;
 	Vector2f iResolution = Vector2f(1280, 960);
 	GLuint FramebufferName = 0;
@@ -569,6 +571,23 @@ public:
 					 verts.data(), GL_STATIC_DRAW);
 		glBindTexture(GL_TEXTURE_BUFFER, triangleTexture);
 		glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, triangleBuffer);
+		glBindTexture(GL_TEXTURE_BUFFER, 0);
+		glBindBuffer(GL_TEXTURE_BUFFER, 0);
+	}
+
+	void Set_Tangent_Vectors(const std::vector<glm::vec4> &vecs)
+	{
+		if (tangentBuffer == 0)
+			glGenBuffers(1, &tangentBuffer);
+		if (tangentTexture == 0)
+			glGenTextures(1, &tangentTexture);
+
+		glBindBuffer(GL_TEXTURE_BUFFER, tangentBuffer);
+		glBufferData(GL_TEXTURE_BUFFER,
+					 static_cast<GLsizeiptr>(vecs.size() * sizeof(glm::vec4)),
+					 vecs.data(), GL_STATIC_DRAW);
+		glBindTexture(GL_TEXTURE_BUFFER, tangentTexture);
+		glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, tangentBuffer);
 		glBindTexture(GL_TEXTURE_BUFFER, 0);
 		glBindBuffer(GL_TEXTURE_BUFFER, 0);
 	}
@@ -627,6 +646,10 @@ public:
 		glActiveTexture(GL_TEXTURE0 + triangleTextureUnit);
 		glBindTexture(GL_TEXTURE_BUFFER, triangleTexture);
 		shader->Set_Uniform("triangleData", triangleTextureUnit);
+		GLint tangentTextureUnit = static_cast<GLint>(textures.size()) + 1;
+		glActiveTexture(GL_TEXTURE0 + tangentTexture);
+		glBindTexture(GL_TEXTURE_BUFFER, tangentTextureUnit);
+		shader->Set_Uniform("tangentData", triangleTextureUnit);
 		if (use_tex)
 		{
 			for (int i = 0; i < textures.size(); i++)
