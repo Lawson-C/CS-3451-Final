@@ -104,6 +104,9 @@ public:
 
 	////Material
 	void Add_Material(int txID, const Vector3f& ka, const Vector3f& kd, const Vector3f& ks, const float shininess);
+	
+	////Portal
+	void Add_Portal(const Vector4f& pos, const Vector4f& size, const Vector4f& n);
 
 	////Glut callbacks
 	static void Idle_Func_Glut();

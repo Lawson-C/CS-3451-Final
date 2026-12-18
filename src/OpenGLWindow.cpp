@@ -297,13 +297,13 @@ void OpenGLWindow::Clear_Objects()
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 void OpenGLWindow::Initialize_Camera()
 {
-    fp_camera.eye = glm::vec3(0, 2, 80);
+    fp_camera.eye = glm::vec3(0, 2, 150);
     fp_camera.forward = glm::vec3(0, 0, -1);
     fp_camera.upward = glm::vec3(0, 1, 0);
     fp_camera.dir = -1.f;
     fp_camera.nearClip = 0.1f;
     fp_camera.farClip = 2000.f;
-    fp_camera.speed = 0.5f;
+    fp_camera.speed = 0.125f;
     Update_Clip_Planes();
 }
 
@@ -404,6 +404,19 @@ void OpenGLWindow::Camera_Right()
     {
         fp_camera.dir = fp_camera.dir == 0 ? 45 : 135;
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////////////////////////
+
+void OpenGLWindow::Add_Portal(const Vector4f &pos, const Vector4f &size, const Vector4f &n)
+{
+    auto p = Add_Port(glm::vec4(pos[0], pos[1], pos[2], pos[3]), glm::vec4(size[0], size[1], size[2], size[3]), glm::vec4(n[0], n[1], n[2], n[3]));
+    if (p == nullptr)
+    {
+        std::cerr << "Error: [OpenGLWindow] could not add portal" << std::endl;
+        return;
+    }
+    Update_Portals_Ubo();
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

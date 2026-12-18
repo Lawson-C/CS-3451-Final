@@ -183,6 +183,7 @@ void Bind_Shader_Ubo_Headers(Hashtable<std::string,std::string>& shader_header_h
 	//shader_header_hashtable.insert(std::make_pair("lighting",lighting));
 	shader_header_hashtable.insert(std::make_pair("lights",lights));
 	shader_header_hashtable.insert(std::make_pair("materials",mats));
+	shader_header_hashtable.insert(std::make_pair("portals",portals));
 }
 
 template<class T_UBO> void OpenGLUboInstance<T_UBO>::Initialize(const std::string& _uniform_block_name,GLuint _binding_point,GLuint _ubo,GLint _block_offset)
@@ -244,9 +245,25 @@ template<class T_UBO> void OpenGLUboInstance<T_UBO>::Set_Block_Attributes_Helper
 	}
 }
 
+template<class T_UBO> void OpenGLUboInstance<T_UBO>::Set_Block_Attributes_Helper(const Portals& obj,GLint block_offset)
+{
+	GLint offset=block_offset;
+	for(int i=0;i<5;i++){
+		for (int j=0;j<4;j++) {
+			offset=Set_Block_Attribute(obj.ports[i].corners[j],offset);
+		}
+		for (int j=0;j<4;j++) {
+			offset=Set_Block_Attribute(obj.ports[i].tangents[j],offset);
+		}
+		offset=Set_Block_Attribute(obj.ports[i].normal,offset);
+	}
+	offset=Set_Block_Attribute(obj.num_portals,offset);
+}
+
 template class OpenGLUboInstance<Camera>;
 template class OpenGLUboInstance<Lights>;
 template class OpenGLUboInstance<Mats>;
+template class OpenGLUboInstance<Portals>;
 
 //////////////////////////////////////////////////////////////////////////
 ////OpenGL UBO classes and library
@@ -278,6 +295,10 @@ void Ubo_Library::Initialize_Ubos()
 	////materials
 	{OpenGLUboInstance<Mats>* ubo=new OpenGLUboInstance<Mats>();
 	ubo->Initialize("materials",binding_point++);ubo->Set_Block_Attributes();
+	ubo_hashtable.insert(std::make_pair(ubo->name,std::shared_ptr<OpenGLUbo>(ubo)));}
+	////portals
+	{OpenGLUboInstance<Portals>* ubo=new OpenGLUboInstance<Portals>();
+	ubo->Initialize("portals",binding_point++);ubo->Set_Block_Attributes();
 	ubo_hashtable.insert(std::make_pair(ubo->name,std::shared_ptr<OpenGLUbo>(ubo)));}
 }
 
@@ -422,5 +443,46 @@ Mat* Add_Mat(int txID, const glm::vec3& ka, const glm::vec3& kd, const glm::vec3
 	m->Initialize(ka, kd, ks, shininess);
 	
 	Update_Mats_Ubo();return m;
+}
+
+////Portals
+OpenGLUboInstance<Portals>* Get_Portals_Ubo()
+{
+	std::shared_ptr<OpenGLUbo> ubo=Get_Ubo("portals");
+	OpenGLUboInstance<Portals>* portals_ubo=dynamic_cast<OpenGLUboInstance<Portals>* >(ubo.get());return portals_ubo;
+}
+
+Portals* Get_Portals()
+{
+	auto* portals_ubo=Get_Portals_Ubo();
+	if(portals_ubo!=nullptr)return &portals_ubo->object;return nullptr;
+}
+
+void Update_Portals_Ubo()
+{auto* portals_ubo=Get_Portals_Ubo();if(portals_ubo!=nullptr)portals_ubo->Set_Block_Attributes();}
+
+Portal* Get_Portal(const int i)
+{
+	Portals* portals=Get_Portals();if(portals==nullptr)return nullptr;
+	Portal* portal=portals->Get(i);return portal;
+}
+
+void Clear_Portals()
+{
+	Portals* portals=Get_Portals();if(portals==nullptr)return;
+	for (int i=0; i<5;i++) {portals->ports[i].Initialize(glm::vec4(0),glm::vec4(0),glm::vec4(0));}
+	portals->Portal_Num()=0;
+	Update_Portals_Ubo();
+}
+
+Portal* Add_Port(const glm::vec4& pos, const glm::vec4& size, const glm::vec4& n)
+{
+	Portals* portals=Get_Portals();if(portals==nullptr)return nullptr;
+
+	int i=portals->Portal_Num();if(i>=5){std::cerr<<"Error: [OpenGLUbos] maximum portal count reached"<<std::endl;return nullptr;}Portal* p=&portals->ports[i];i++;
+	p->Initialize(pos, size, n);
+	portals->Portal_Num()=i;
+	
+	Update_Portals_Ubo();return p;
 }
 };

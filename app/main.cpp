@@ -65,10 +65,46 @@ public:
             // opengl_window->Add_Light(Vector3f(-30, 30, 30), kA, kD, kS);
             // opengl_window->Add_Light(Vector3f(30, 30, 30), kA, kD, kS);
 
-            opengl_window->Add_Material(0, Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 0.f), 0.f);
-            opengl_window->Add_Material(1, Vector3f(0.01f, 0.01f, 0.01f), Vector3f(0.1f, 0.1f, 0.1f), Vector3f(.01f, .01f, .01f), 0.f);
-            opengl_window->Add_Material(2, Vector3f(0.01f, 0.01f, 0.01f), Vector3f(0.05f, 0.05f, 0.05f), Vector3f(.01f, .01f, .01f), 0.f);
-            opengl_window->Add_Material(3, Vector3f(0.1f, 0.1f, 0.1f), Vector3f(.5f, .5f, .5f), Vector3f(0.f, 0.f, 0.f), 0.f);
+            {
+                opengl_window->Add_Material(0,
+                                            Vector3f(0.f, 0.f, 0.f),
+                                            Vector3f(0.f, 0.f, 0.f),
+                                            Vector3f(0.f, 0.f, 0.f),
+                                            0.f);
+                opengl_window->Add_Material(1,
+                                            Vector3f(0.01f, 0.01f, 0.01f),
+                                            Vector3f(0.1f, 0.1f, 0.1f),
+                                            Vector3f(.01f, .01f, .01f),
+                                            0.f);
+                opengl_window->Add_Material(2,
+                                            Vector3f(0.01f, 0.01f, 0.01f),
+                                            Vector3f(0.05f, 0.05f, 0.05f),
+                                            Vector3f(.01f, .01f, .01f),
+                                            0.f);
+                opengl_window->Add_Material(3,
+                                            Vector3f(0.1f, 0.1f, 0.1f),
+                                            Vector3f(.5f, .5f, .5f),
+                                            Vector3f(0.f, 0.f, 0.f),
+                                            0.f);
+            }
+
+            {
+                opengl_window->Add_Portal(Vector4f(-79, 4, 1.5, 0),
+                                          Vector4f(0, -4, -3, 0),
+                                          Vector4f(1, 0, 0, 0));
+
+                opengl_window->Add_Portal(Vector4f(1.5, 4, -79, 0),
+                                          Vector4f(-3, -4, 0, 0),
+                                          Vector4f(0, 0, 1, 0));
+
+                opengl_window->Add_Portal(Vector4f(79, 4, -1.5, 0),
+                                          Vector4f(0, -4, 3, 0),
+                                          Vector4f(-1, 0, 0, 0));
+
+                opengl_window->Add_Portal(Vector4f(-1.5, 4, 79, 0),
+                                          Vector4f(3, -4, 0, 0),
+                                          Vector4f(0, 0, -1, 0));
+            }
 
             screen_cover = Add_Interactive_Object<OpenGLScreenCover>();
             Set_Polygon_Mode(screen_cover, PolygonMode::Fill);

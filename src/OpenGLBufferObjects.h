@@ -212,6 +212,55 @@ layout (std140) uniform materials
 };
 );
 
+class alignas(16) Portal
+{public:
+	glm::vec4 corners[4];
+	glm::vec4 tangents[4];
+	glm::vec4 normal;
+
+	Portal(){Initialize(glm::vec4(0), glm::vec4(0), glm::vec4(0));}
+
+	void Initialize(const glm::vec4 pos, glm::vec4 size, glm::vec4 n)
+	{
+		corners[0] = pos;
+		corners[1] = pos + glm::vec4(0, size.y, 0, 0);
+		corners[2] = pos + glm::vec4(size.x, 0, size.z, 0);
+		corners[3] = pos + size;
+
+		tangents[0] = normalize(size * vec4(1, -1, 1, 1));
+		tangents[1] = normalize(size);
+		tangents[2] = normalize(size * vec4(-1, -1, -1, 1));
+		tangents[3] = normalize(size * vec4(-1, 1, -1, 1));
+
+		normal = n;
+	}
+};
+
+class alignas(16) Portals
+{public:
+	Portal ports[5];
+	int num_portals;
+
+	Portals() : num_portals(0){}
+	int& Portal_Num() {return num_portals;}
+	const int& Portal_Num() const {return num_portals;}
+	int Last(){return Portal_Num()-1;}
+	Portal* Get(const int i){if(i>Portal_Num()-1)return nullptr;return &ports[i];}
+};
+
+const std::string portals=To_String(
+struct portal {
+	vec4 corners[4];
+	vec4 tangents[4];
+	vec4 normal;
+};
+layout (std140) uniform portals
+{
+    portal ports[5];
+	int num_portals;
+};
+);
+
 //////////////////////////////////////////////////////////////////////////
 ////OpenGL UBO classes and library
 
@@ -255,6 +304,8 @@ protected:
 	void Set_Block_Attributes_Helper(const Lights& obj,GLint block_offset);
 
 	void Set_Block_Attributes_Helper(const Mats& obj,GLint block_offset);
+
+	void Set_Block_Attributes_Helper(const Portals& obj,GLint block_offset);
 
 	template<class T_VAL> GLvoid* Data_Helper(T_VAL& val){return (GLvoid*)(&val);}
 	GLvoid* Data_Helper(glm::mat4& val){return (GLvoid*)(glm::value_ptr(val));}
@@ -308,5 +359,13 @@ void Update_Mats_Ubo();
 Mat* Get_Mat(const int i);
 void Clear_Mats();
 Mat* Add_Mat(int txID, const glm::vec3& ka, const glm::vec3& kd, const glm::vec3& ks, const float shininess);
+
+////Portals
+OpenGLUboInstance<Portals>* Get_Portals_Ubo();
+Portals* Get_Portals();
+void Update_Portals_Ubo();
+Portal* Get_Portal(const int i);
+void Clear_Portals();
+Portal* Add_Port(const glm::vec4& pos, const glm::vec4& size, const glm::vec4& n);
 };
 #endif

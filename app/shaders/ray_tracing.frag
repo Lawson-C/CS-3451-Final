@@ -27,6 +27,7 @@ layout (std140) uniform lights
     ivec4 lt_att; // lt_att[0] = number of lights
     light lt[5];
 };
+/* materíal ubo */
 struct material {
     vec3 ka;
     vec3 kd;
@@ -36,6 +37,17 @@ struct material {
 layout (std140) uniform materials
 {
     material mat[5];
+};
+/* portal ubo */
+struct portal {
+	vec4 corners[4];
+	vec4 tangents[4];
+    vec4 normal;
+};
+layout (std140) uniform portals
+{
+    portal ports[5];
+    int num_portals;
 };
 
 uniform vec2 iResolution;
@@ -240,6 +252,97 @@ float traceShadow(Ray ray, float maxDist)
     return -1.f;
 }
 
+Ray checkPortal(Ray ray, out float t)
+{
+    Ray outRay = ray;
+    t = 1e30;
+    int sourceIndex = -1;
+    int destinationIndex = -1;
+    int triangleIndex = -1;
+    vec2 hitBary = vec2(0.0);
+
+    int pairCount = num_portals - (num_portals % 2);
+    if (pairCount < 2)
+    {
+        return outRay;
+    }
+
+    for (int i = 0; i < num_portals; i++)
+    {
+        vec3 portalNormal = ports[i].normal.xyz;
+        float normalLength = length(portalNormal);
+        if (normalLength <= 1e-8 ||
+            dot(ray.dir, portalNormal) >= -1e-6 * normalLength)
+        {
+            continue;
+        }
+
+        float candidateT;
+        vec2 candidateBary;
+        if (intersectTriangle(ray, ports[i].corners[0].xyz, ports[i].corners[1].xyz,
+                              ports[i].corners[2].xyz, candidateT, candidateBary) &&
+            candidateT < t)
+        {
+            t = candidateT;
+            sourceIndex = i;
+            triangleIndex = 0;
+            hitBary = candidateBary;
+        }
+
+        if (intersectTriangle(ray, ports[i].corners[3].xyz, ports[i].corners[2].xyz,
+                              ports[i].corners[1].xyz, candidateT, candidateBary) &&
+            candidateT < t)
+        {
+            t = candidateT;
+            sourceIndex = i;
+            triangleIndex = 1;
+            hitBary = candidateBary;
+        }
+    }
+
+    if (sourceIndex < 0 || sourceIndex >= pairCount)
+    {
+        t = -1.0;
+        return outRay;
+    }
+
+    destinationIndex = (sourceIndex + pairCount / 2) % pairCount;
+    float w0 = 1.0 - hitBary.x - hitBary.y;
+    if (triangleIndex == 0)
+    {
+        outRay.pos = w0 * ports[destinationIndex].corners[0].xyz +
+                     hitBary.x * ports[destinationIndex].corners[1].xyz +
+                     hitBary.y * ports[destinationIndex].corners[2].xyz;
+    }
+    else
+    {
+        outRay.pos = w0 * ports[destinationIndex].corners[3].xyz +
+                     hitBary.x * ports[destinationIndex].corners[2].xyz +
+                     hitBary.y * ports[destinationIndex].corners[1].xyz;
+    }
+
+    vec3 n1 = normalize(ports[sourceIndex].normal.xyz);
+    vec3 n2 = normalize(ports[destinationIndex].normal.xyz);
+    vec3 sourceUp = ports[sourceIndex].corners[1].xyz -
+                    ports[sourceIndex].corners[0].xyz;
+    sourceUp = normalize(sourceUp - n1 * dot(sourceUp, n1));
+    vec3 sourceRight = normalize(cross(sourceUp, n1));
+
+    vec3 destinationUp = ports[destinationIndex].corners[1].xyz -
+                         ports[destinationIndex].corners[0].xyz;
+    destinationUp = normalize(destinationUp - n2 * dot(destinationUp, n2));
+    vec3 destinationRight = normalize(cross(destinationUp, n2));
+
+    vec3 localDirection = vec3(dot(ray.dir, sourceRight),
+                               dot(ray.dir, sourceUp),
+                               dot(ray.dir, n1));
+    outRay.dir = normalize(-localDirection.x * destinationRight +
+                            localDirection.y * destinationUp -
+                            localDirection.z * n2);
+    outRay.pos += n2 * 1e-4;
+    return outRay;
+}
+
 void main()
 {
     mat3 invViewRot = transpose(mat3(view));
@@ -256,9 +359,21 @@ void main()
 
     fragColor = vec4(0);
 
-    for (int j = 0; j < 3 /* recursive depth */; j++)
+    for (int j = 0; j < 1 /* recursive depth */; j++)
     {
         Hit hit = traceScene(ray, 1e3);
+        for (int portalDepth = 0; portalDepth < 4; portalDepth++)
+        {
+            float portalT;
+            Ray teleported = checkPortal(ray, portalT);
+            float maxPortalT = hit.hit ? hit.t : 1e3;
+            if (portalT < 0.0 || portalT >= maxPortalT)
+            {
+                break;
+            }
+            ray = teleported;
+            hit = traceScene(ray, 1e3);
+        }
 
         if (! hit.hit)
         {
