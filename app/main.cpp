@@ -130,7 +130,7 @@ public:
         {
             glm::mat4 t = glm::transpose(glm::mat4(
                 2, 0, 0, 0,
-                0, 1, 0, -9.5,
+                0, 1, 0, .5,
                 0, 0, 2, 0,
                 0, 0, 0, 1));
             auto floor = Add_Obj_Mesh_Object("obj/floor.obj");

@@ -110,8 +110,8 @@ vec2 pyramid_uv(vec3 p) {
 vec2 floor_uv(vec3 p)
 {
     vec3 scaled = mod(120 - p - vec3(60), 5.0) / 5.0;
-    p = vec3(-round(p.x * 10000) / 10000, p.y, -round(p.z* 10000) / 10000);
-    if (p.y >= 0.24999)
+    p = vec3(-round(p.x * 1000) / 1000, p.y, -round(p.z* 1000) / 1000);
+    if (p.y >= .4999)
     {
         return vec2(scaled.x, scaled.z);
     }
